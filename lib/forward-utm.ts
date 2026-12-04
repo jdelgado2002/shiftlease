@@ -1,27 +1,19 @@
-const TRACKED_PARAMS = [
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_term",
-  "utm_content",
-  "gclid",
-  "fbclid",
-  "li_fat_id",
-] as const
+import { trialLinkParams } from "@/lib/attribution"
+import { getAttribution } from "@/lib/attribution-store"
 
+// Append the visitor's campaign source to an app link, so a trial started from
+// /pricing still credits the ad or article that first brought them here.
 export function forwardUtmParams(baseUrl: string): string {
   if (globalThis.window === undefined) return baseUrl
 
   try {
     const url = new URL(baseUrl)
-    const incoming = new URLSearchParams(globalThis.location.search)
+    const attribution = getAttribution()
+    if (!attribution) return baseUrl
 
-    for (const param of TRACKED_PARAMS) {
-      const value = incoming.get(param)
-      if (value) url.searchParams.set(param, value)
+    for (const [key, value] of Object.entries(trialLinkParams(attribution, globalThis.location.pathname))) {
+      url.searchParams.set(key, value)
     }
-
-    url.searchParams.set("mkt_landing_page", globalThis.location.pathname)
 
     return url.toString()
   } catch {

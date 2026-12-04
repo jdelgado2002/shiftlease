@@ -2,17 +2,19 @@
 
 import { Resend } from "resend"
 import { z } from "zod"
+import { sanitizeTouch } from "@/lib/attribution"
+import { captureLead } from "@/lib/leads"
 
 const schema = z.object({
   email: z.string().email(),
   firstName: z.string().trim().min(1).max(80).optional().or(z.literal("")),
   restaurantName: z.string().trim().max(120).optional().or(z.literal("")),
-  utm_source: z.string().max(120).optional().or(z.literal("")),
-  utm_medium: z.string().max(120).optional().or(z.literal("")),
-  utm_campaign: z.string().max(120).optional().or(z.literal("")),
-  utm_term: z.string().max(120).optional().or(z.literal("")),
-  utm_content: z.string().max(120).optional().or(z.literal("")),
-  mkt_landing_page: z.string().max(500).optional().or(z.literal("")),
+  // Recorded in the browser by <AttributionTracker />; sanitized field by
+  // field below because it's client input.
+  attribution: z
+    .object({ first: z.unknown(), last: z.unknown() })
+    .nullable()
+    .optional(),
 })
 
 export type LeadMagnetResult =
@@ -26,8 +28,7 @@ const PDF_PATH = "/downloads/EasyShiftHQ-Restaurant-Daily-PnL-Guide.pdf"
 export async function sendDailyPLCheatSheet(
   raw: unknown,
 ): Promise<LeadMagnetResult> {
-  const sanitized = sanitizeMarketingFields(raw)
-  const parsed = schema.safeParse(sanitized)
+  const parsed = schema.safeParse(raw)
   if (!parsed.success) {
     return { ok: false, error: "Please enter a valid email address." }
   }
@@ -88,6 +89,22 @@ export async function sendDailyPLCheatSheet(
       }
     }
 
+    // Starts the P&L nurture sequence (lib/funnel/definition.ts). Never
+    // fails the download: captureLead only throws for contact-form alerts.
+    const attribution = parsed.data.attribution
+    await captureLead(resend, {
+      source: "lead_magnet",
+      email,
+      firstName: firstName || undefined,
+      restaurantName: restaurantName || undefined,
+      leadMagnet: "daily-pl-cheat-sheet",
+      attribution: attribution
+        ? { first: sanitizeTouch(attribution.first), last: sanitizeTouch(attribution.last) }
+        : null,
+    }).catch(() => {
+      console.error("[leads] cheat-sheet lead capture failed")
+    })
+
     return { ok: true }
   } catch {
     return {
@@ -104,28 +121,4 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;")
-}
-
-const MARKETING_FIELDS = [
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_term",
-  "utm_content",
-] as const
-
-function sanitizeMarketingFields(raw: unknown): unknown {
-  if (!raw || typeof raw !== "object") return raw
-  const obj = { ...(raw as Record<string, unknown>) }
-  for (const key of MARKETING_FIELDS) {
-    const v = obj[key]
-    if (typeof v === "string" && v.length > 120) {
-      obj[key] = v.slice(0, 120)
-    }
-  }
-  const landing = obj.mkt_landing_page
-  if (typeof landing === "string" && landing.length > 500) {
-    obj.mkt_landing_page = landing.slice(0, 500)
-  }
-  return obj
 }

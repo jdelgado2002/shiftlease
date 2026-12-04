@@ -9,6 +9,7 @@ import {
 import Script from "next/script"
 import { WebsiteSchema } from "@/components/structured-data"
 import { PostHogProvider } from "@/components/posthog-provider"
+import { AttributionTracker } from "@/components/attribution-tracker"
 
 // Type system — "The Operator's Ledger":
 // Instrument Serif sets the editorial voice, Instrument Sans carries the UI,
@@ -121,6 +122,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans">
         <PostHogProvider>
+          <AttributionTracker />
           <WebsiteSchema />
           {children}
         </PostHogProvider>

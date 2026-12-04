@@ -13,3 +13,8 @@ allowBuilds:
   protobufjs: false
   sharp: false
   unrs-resolver: false
+
+# Security override (see #39). Lives here, not in package.json#pnpm: pnpm 11
+# only reads it from this file, and pnpm 10 (what Vercel uses) reads both.
+overrides:
+  next>postcss: ^8.5.23

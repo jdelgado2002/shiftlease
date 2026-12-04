@@ -192,7 +192,7 @@ export default function Home() {
                   className="anim-rise font-ledger mt-6 text-[12px] text-muted-foreground"
                   style={{ animationDelay: "320ms" }}
                 >
-                  No credit card · 14 days free · Self-serve setup
+                  No credit card · First month free · Self-serve setup
                 </p>
               </div>
 
@@ -614,7 +614,7 @@ export default function Home() {
                     Three plans. No contracts.
                   </h2>
                   <p className="mt-6 text-lg text-muted-foreground">
-                    Per location, per month. Free 14-day trial, no credit card.
+                    Per location, per month. First month free, no credit card.
                   </p>
                 </div>
 
@@ -727,7 +727,7 @@ export default function Home() {
 
                 <div className="mt-10 grid grid-cols-2 gap-4">
                   {[
-                    "Free 14 days",
+                    "First month free",
                     "No credit card",
                     "Cancel anytime",
                     "Guided setup",

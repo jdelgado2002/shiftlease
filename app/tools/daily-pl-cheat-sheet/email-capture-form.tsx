@@ -99,7 +99,7 @@ export function EmailCaptureForm() {
             EasyShiftHQ builds this P&amp;L for you each morning from your POS and your team&apos;s clocked hours.
           </p>
           <TrialCTA className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:bg-foreground/90">
-            Try it free for 14 days
+            Try your first month free
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </TrialCTA>
         </div>

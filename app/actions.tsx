@@ -111,9 +111,9 @@ async function sendUserConfirmation(email: string, companyName: string, tier: "s
   const next =
     tier === "sales"
       ? `<p>Someone from our team will reach out personally within 24 hours to find a time to walk through EasyShiftHQ on your numbers — including how volume pricing works across your locations.</p>
-      <p>If you'd rather look around first, you can <a href="${trialLink(campaign, "0-confirmation")}">start a free 14-day trial</a> with one location — no credit card.</p>`
+      <p>If you'd rather look around first, you can <a href="${trialLink(campaign, "0-confirmation")}">start your free first month</a> with one location — no credit card.</p>`
       : `<p>We'll reply to your message within 24 hours.</p>
-      <p>You don't have to wait for us, though: the fastest way to see whether EasyShiftHQ fits is to <a href="${trialLink(campaign, "0-confirmation")}">start the free 14-day trial</a> and connect your POS. No credit card.</p>`
+      <p>You don't have to wait for us, though: the fastest way to see whether EasyShiftHQ fits is to <a href="${trialLink(campaign, "0-confirmation")}">start your free first month</a> and connect your POS. No credit card.</p>`
 
   const { error } = await resend.emails.send({
     from,

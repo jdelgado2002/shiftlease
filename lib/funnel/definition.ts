@@ -259,7 +259,7 @@ export function buildTemplates(cfg: FunnelConfig): TemplateDef[] {
 <p>Food cost moves slowly — it takes a menu change or a new supplier. Labor moves by the shift. That makes it the part of prime cost you can fix before tonight's service.</p>
 <p>The catch: most schedules are written against last week's sales, and labor % is only known after payroll. By then it's two weeks too late.</p>
 <p>EasyShiftHQ tracks labor from your team's actual time-clock punches, so yesterday's labor % is on your daily P&amp;L this morning. On the Growth plan, scheduling shows you the labor cost of the week <em>before you commit</em>.</p>
-${button(trialLink(n, "2-labor"), "Try it free for 14 days")}
+${button(trialLink(n, "2-labor"), "Try your first month free")}
 <p>No credit card. Or read the long version first: <a href="${siteLink("/blog/restaurant-labor-cost-percentage", n, "2-article")}">Restaurant labor cost percentage</a>.</p>
 <p>— The EasyShiftHQ team</p>`,
       ),
@@ -274,7 +274,7 @@ ${button(trialLink(n, "2-labor"), "Try it free for 14 days")}
         `<p>Hi {{{GREETING_NAME}}},</p>
 <p>The cheat sheet works — if someone fills it in every night. Most weeks, nobody does.</p>
 <p>EasyShiftHQ fills it in for you. It reads your POS (${POS_LIST}), your team's actual clocked labor and your inventory, and every morning your P&amp;L for yesterday is waiting.</p>
-<p>Setup is connecting your POS and adding your team. Pricing starts at $99 per location per month, with no contracts and no setup fees — and the first 14 days are free, no card.</p>
+<p>Setup is connecting your POS and adding your team. Pricing starts at $99 per location per month, with no contracts and no setup fees — and the first month is free, no card.</p>
 ${button(trialLink(n, "3-automatic"), "Start your free trial")}
 <p>— The EasyShiftHQ team</p>`,
       ),
@@ -290,7 +290,7 @@ ${button(trialLink(n, "3-automatic"), "Start your free trial")}
 <p>This is the last email in this series. If the timing is wrong, no problem — you'll only hear from us occasionally from here.</p>
 <p>Three ways I can help, if they're useful:</p>
 <ul>
-<li>Want to see it on your own numbers? <a href="${trialLink(n, "4-trial")}">Start the 14-day trial</a> — no card.</li>
+<li>Want to see it on your own numbers? <a href="${trialLink(n, "4-trial")}">Start your free first month</a> — no card.</li>
 <li>Run more than one location? ${talkToUs(cfg, n, "4-call")} — we'll walk through it together.</li>
 <li>Stuck on something specific — a food cost that won't come down, a schedule that won't balance? Hit reply. A person answers.</li>
 </ul>
@@ -308,7 +308,7 @@ ${button(trialLink(n, "3-automatic"), "Start your free trial")}
         cfg,
         `<p>Hi {{{GREETING_NAME}}},</p>
 <p>Thanks again for reaching out — if we haven't answered your question yet, we will shortly.</p>
-<p>In the meantime, the fastest way to know whether EasyShiftHQ fits your restaurant is to see it with your own sales and labor. The trial is 14 days, free, no credit card, and it connects to ${POS_LIST}.</p>
+<p>In the meantime, the fastest way to know whether EasyShiftHQ fits your restaurant is to see it with your own sales and labor. The first month is free, and you need no credit card, and it connects to ${POS_LIST}.</p>
 ${button(trialLink(s, "1-trial"), "Start your free trial")}
 <p>— The EasyShiftHQ team</p>`,
       ),
@@ -342,7 +342,7 @@ ${button(trialLink(s, "2-trial"), "Start your free trial")}
 <p>Two ways forward, whichever suits you:</p>
 <ul>
 <li>A 20-minute walkthrough on your numbers — ${talkToUs(cfg, sales, "1-call")}.</li>
-<li>Or start with one location yourself: <a href="${trialLink(sales, "1-trial")}">14-day free trial</a>, no card.</li>
+<li>Or start with one location yourself: <a href="${trialLink(sales, "1-trial")}">first month free</a>, no card.</li>
 </ul>
 <p>— The EasyShiftHQ team</p>`,
       ),

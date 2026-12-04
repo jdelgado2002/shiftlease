@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     template: "%s | EasyShiftHQ",
   },
   description:
-    "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+    "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   keywords: [
     "restaurant scheduling software",
     "labor cost management",
@@ -74,13 +74,13 @@ export const metadata: Metadata = {
     siteName: "EasyShiftHQ",
     title: "EasyShiftHQ: Restaurant Scheduling Tied to Your P&L",
     description:
-      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   },
   twitter: {
     card: "summary_large_image",
     title: "EasyShiftHQ: Restaurant Scheduling Tied to Your P&L",
     description:
-      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   },
   robots: {
     index: true,

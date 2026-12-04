@@ -14,7 +14,7 @@ import {
 import { shareMetadata } from "@/lib/share-metadata"
 
 const description =
-  "Starter $99, Growth $199, Pro $299 per location/month. No contracts, no setup fees. 14-day free trial, no credit card required."
+  "Starter $99, Growth $199, Pro $299 per location/month. No contracts, no setup fees. First month free, no credit card required."
 
 export const metadata: Metadata = {
   title: "Restaurant Ops Pricing: $99–$299/Location",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 const pricingFaqs = [
   {
     q: "Do I need a credit card to start the free trial?",
-    a: "No. The 14-day free trial requires no credit card. You only add a payment method if you decide to continue after the trial.",
+    a: "No. Your first month is free and requires no credit card. You only add a payment method if you decide to continue after the trial.",
   },
   {
     q: "Can I switch tiers later?",
@@ -324,7 +324,7 @@ export default function PricingPage() {
           <div className="container">
             <div className="max-w-3xl mx-auto text-center space-y-8">
               <h2 className="text-4xl md:text-5xl font-bold tracking-tight">
-                Try it free for 14 days.
+                Try your first month free.
               </h2>
               <p className="text-xl text-background/70 leading-relaxed">
                 No credit card. No contracts. Cancel anytime.{" "}

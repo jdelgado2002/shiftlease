@@ -34,7 +34,7 @@ export function GET() {
     "> actual clocked labor, inventory and recipe costing, and an employee app for",
     "> shifts, clock-in, tips and pay.",
     "",
-    "Pricing: $99 / $199 / $299 per location per month. 14-day free trial, no credit card.",
+    "Pricing: $99 / $199 / $299 per location per month. First month (30-day) free trial on the Growth plan, no credit card.",
     "POS systems read: Square, Toast, Clover, Shift4, Focus POS, Revel.",
     "",
     ...SECTIONS.flatMap((section) => [

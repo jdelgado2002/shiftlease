@@ -64,7 +64,7 @@ export function WaitlistForm() {
           {submitted.tier === "sales" ? "Look around with a free trial" : "Start your free trial"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </TrialCTA>
-        <p className="text-xs text-muted-foreground">14 days free. No credit card.</p>
+        <p className="text-xs text-muted-foreground">First month free. No credit card.</p>
       </div>
     )
   }

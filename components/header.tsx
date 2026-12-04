@@ -326,7 +326,7 @@ export function Header() {
                 <TrialCTA onClick={closeMenu}>Start Free Trial</TrialCTA>
               </Button>
               <p className="font-ledger mt-3 text-center text-[11px] text-muted-foreground">
-                14 days free · No credit card
+                First month free · No credit card
               </p>
             </div>
           </nav>

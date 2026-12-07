@@ -1,4 +1,4 @@
-import type { Resend } from "resend"
+import type { GetOptions, Resend } from "resend"
 import {
   buildAdminAlert,
   buildLeadRecord,
@@ -25,11 +25,10 @@ import {
 
 export type CaptureResult = { record: LeadRecord }
 
-// The Resend SDK sets no request timeout and takes no abort signal. A stalled
-// contact or event call must not hold the visitor's response past the
-// platform's function limit, so the chain gets a deadline: once it passes,
-// captureLead stops waiting and no later stage (contact write, funnel event)
-// is started. A request already in flight can't be cancelled through the SDK.
+// The Resend SDK sets no request timeout. A stalled contact or event call must
+// not hold the visitor's response past the platform's function limit, so the
+// chain gets a deadline: once it passes, the request in flight is aborted and
+// no later stage (contact write, funnel event) is started.
 const RESEND_STEP_TIMEOUT_MS = 5000
 
 export async function captureLead(resend: Resend, input: LeadInput): Promise<CaptureResult> {
@@ -40,7 +39,7 @@ export async function captureLead(resend: Resend, input: LeadInput): Promise<Cap
     withDeadline(RESEND_STEP_TIMEOUT_MS, "contact + funnel event", async (deadline) => {
       await upsertContact(resend, input, record, deadline)
       deadline.throwIfAborted()
-      await sendFunnelEvent(resend, input, record)
+      await sendFunnelEvent(resend, input, record, deadline)
     }),
     postWebhook(input, record),
   ])
@@ -52,8 +51,24 @@ export async function captureLead(resend: Resend, input: LeadInput): Promise<Cap
   return { record }
 }
 
+// The SDK's typed helpers (contacts.get/update/create, events.send) accept no
+// options, but its request methods spread their options into fetch, so going
+// through them is how a signal reaches the HTTP request. Bodies mirror the
+// SDK's own mapping for those helpers (resend 6.30).
+type ContactData = {
+  first_name?: string | null
+  properties?: Record<string, { value?: unknown } | undefined>
+}
+
+function abortable(signal: AbortSignal): GetOptions {
+  // `signal` isn't in the SDK's option types; it is passed through to fetch.
+  const options = { headers: {}, signal }
+  return options
+}
+
 async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecord, deadline: AbortSignal) {
-  const existing = await resend.contacts.get({ email: input.email })
+  const path = `/contacts/${encodeURIComponent(input.email)}`
+  const existing = await resend.get<ContactData>(path, abortable(deadline))
   deadline.throwIfAborted()
 
   if (existing.data) {
@@ -64,11 +79,14 @@ async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecor
     const firstTouch = hasFirstTouch ? {} : record.firstTouchProperties
     // `unsubscribed` is deliberately not sent: a new download is not consent
     // to undo an earlier opt-out.
-    const { error } = await resend.contacts.update({
-      email: input.email,
-      ...(input.firstName && !existing.data.first_name ? { firstName: input.firstName } : {}),
-      properties: { ...record.properties, ...firstTouch },
-    })
+    const { error } = await resend.patch(
+      path,
+      {
+        ...(input.firstName && !existing.data.first_name ? { first_name: input.firstName } : {}),
+        properties: { ...record.properties, ...firstTouch },
+      },
+      abortable(deadline),
+    )
     if (error) throw new Error(`contact update: ${error.name}`)
     return
   }
@@ -77,20 +95,24 @@ async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecor
     throw new Error(`contact lookup: ${existing.error.name}`)
   }
 
-  const { error } = await resend.contacts.create({
-    email: input.email,
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    properties: { ...record.properties, ...record.firstTouchProperties },
-  })
+  const { error } = await resend.post(
+    "/contacts",
+    {
+      email: input.email,
+      ...(input.firstName ? { first_name: input.firstName } : {}),
+      properties: { ...record.properties, ...record.firstTouchProperties },
+    },
+    abortable(deadline),
+  )
   if (error) throw new Error(`contact create: ${error.name}`)
 }
 
-async function sendFunnelEvent(resend: Resend, input: LeadInput, record: LeadRecord) {
-  const { error } = await resend.events.send({
-    event: record.route.event,
-    email: input.email,
-    payload: record.eventPayload,
-  })
+async function sendFunnelEvent(resend: Resend, input: LeadInput, record: LeadRecord, deadline: AbortSignal) {
+  const { error } = await resend.post(
+    "/events/send",
+    { event: record.route.event, email: input.email, payload: record.eventPayload },
+    abortable(deadline),
+  )
   if (error) throw new Error(`event ${record.route.event}: ${error.name}`)
 }
 

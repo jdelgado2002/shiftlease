@@ -3,6 +3,7 @@ import {
   buildAdminAlert,
   buildLeadRecord,
   buildWebhookPayload,
+  FIRST_TOUCH_KEYS,
   type LeadInput,
   type LeadRecord,
 } from "@/lib/funnel/lead-record"
@@ -24,8 +25,11 @@ import {
 
 export type CaptureResult = { record: LeadRecord }
 
-// The Resend SDK sets no request timeout. A stalled contact or event call
-// must not hold the visitor's response past the platform's function limit.
+// The Resend SDK sets no request timeout and takes no abort signal. A stalled
+// contact or event call must not hold the visitor's response past the
+// platform's function limit, so the chain gets a deadline: once it passes,
+// captureLead stops waiting and no later stage (contact write, funnel event)
+// is started. A request already in flight can't be cancelled through the SDK.
 const RESEND_STEP_TIMEOUT_MS = 5000
 
 export async function captureLead(resend: Resend, input: LeadInput): Promise<CaptureResult> {
@@ -33,11 +37,11 @@ export async function captureLead(resend: Resend, input: LeadInput): Promise<Cap
 
   const [alert, ...bestEffort] = await Promise.allSettled([
     input.source === "contact_form" ? sendAdminAlert(resend, input, record) : Promise.resolve(),
-    withTimeout(
-      upsertContact(resend, input, record).then(() => sendFunnelEvent(resend, input, record)),
-      RESEND_STEP_TIMEOUT_MS,
-      "contact + funnel event",
-    ),
+    withDeadline(RESEND_STEP_TIMEOUT_MS, "contact + funnel event", async (deadline) => {
+      await upsertContact(resend, input, record, deadline)
+      deadline.throwIfAborted()
+      await sendFunnelEvent(resend, input, record)
+    }),
     postWebhook(input, record),
   ])
   for (const r of bestEffort) {
@@ -48,13 +52,15 @@ export async function captureLead(resend: Resend, input: LeadInput): Promise<Cap
   return { record }
 }
 
-async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecord) {
+async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecord, deadline: AbortSignal) {
   const existing = await resend.contacts.get({ email: input.email })
+  deadline.throwIfAborted()
 
   if (existing.data) {
     // Keep first-touch history as one visit: if the contact has any first_*
-    // value, leave all of them alone rather than mixing in a later visit.
-    const hasFirstTouch = Object.keys(record.firstTouchProperties).some((key) => existing.data.properties?.[key]?.value)
+    // value (not only the ones this visit carries), leave all of them alone
+    // rather than mixing in a later visit.
+    const hasFirstTouch = FIRST_TOUCH_KEYS.some((key) => existing.data.properties?.[key]?.value)
     const firstTouch = hasFirstTouch ? {} : record.firstTouchProperties
     // `unsubscribed` is deliberately not sent: a new download is not consent
     // to undo an earlier opt-out.
@@ -120,12 +126,18 @@ async function postWebhook(input: LeadInput, record: LeadRecord) {
   if (!response.ok) throw new Error(`webhook: HTTP ${response.status}`)
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+/** Run `work` with a deadline; past it, reject and tell `work` to stop. */
+function withDeadline(ms: number, label: string, work: (deadline: AbortSignal) => Promise<void>): Promise<void> {
+  const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label}: timed out after ${ms}ms`)), ms)
+    timer = setTimeout(() => {
+      const reason = new Error(`${label}: timed out after ${ms}ms`)
+      controller.abort(reason)
+      reject(reason)
+    }, ms)
   })
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+  return Promise.race([work(controller.signal), timeout]).finally(() => clearTimeout(timer))
 }
 
 function describe(reason: unknown): string {

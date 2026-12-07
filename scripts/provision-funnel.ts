@@ -169,6 +169,8 @@ async function main() {
     if (!id) throw new Error(`no template id for ${alias}`)
     return id
   })
+  // Already enabled before this run: left enabled whatever the flags say.
+  const liveUntouched: string[] = []
   const existingAutomations = await listAll((after) => resend.automations.list({ limit: 100, ...(after ? { after } : {}) }))
   for (const a of automations) {
     const payload = {
@@ -185,6 +187,7 @@ async function main() {
       // as it is (never switched off by a re-run without --enable); changing
       // its graph is a manual step, see "Changing a live sequence" in
       // docs/lead-funnel.md.
+      liveUntouched.push(a.name)
       console.log(`automation ${a.name}: live, graph not changed (see docs/lead-funnel.md to change it)`)
     } else if (found) {
       check(`update automation ${a.name}`, await resend.automations.update(found.id, payload))
@@ -195,11 +198,16 @@ async function main() {
     }
   }
 
-  console.log(
-    enable
-      ? "\nDone. The funnel is live."
-      : "\nDone. Automations are disabled — review them in the Resend dashboard, then re-run with --apply --enable.",
-  )
+  if (enable) {
+    console.log("\nDone. The funnel is live.")
+  } else if (liveUntouched.length === 0) {
+    console.log("\nDone. Automations are disabled — review them in the Resend dashboard, then re-run with --apply --enable.")
+  } else {
+    console.log(
+      `\nDone. Still ENABLED (test events will start live sequences): ${liveUntouched.join(", ")}.` +
+        "\nEvery other automation is disabled — review them, then re-run with --apply --enable.",
+    )
+  }
 }
 
 main().catch((error: unknown) => {

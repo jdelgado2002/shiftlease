@@ -20,6 +20,9 @@ export type LeadInput = {
   attribution: Attribution | null
 }
 
+/** Every first-touch contact property. Together they describe one visit. */
+export const FIRST_TOUCH_KEYS = ["first_utm_source", "first_utm_medium", "first_utm_campaign", "first_landing_page"] as const
+
 export type LeadRecord = {
   route: Route
   channel: string

@@ -179,7 +179,14 @@ async function main() {
       connections: a.connections satisfies AutomationConnection[],
     } as const
     const found = existingAutomations.find((x) => x.name === a.name)
-    if (found) {
+    if (found?.status === "enabled") {
+      // Resend rejects graph changes on an enabled automation, and disabling
+      // one cancels the runs in flight. So a live automation is left exactly
+      // as it is (never switched off by a re-run without --enable); changing
+      // its graph is a manual step, see "Changing a live sequence" in
+      // docs/lead-funnel.md.
+      console.log(`automation ${a.name}: live, graph not changed (see docs/lead-funnel.md to change it)`)
+    } else if (found) {
       check(`update automation ${a.name}`, await resend.automations.update(found.id, payload))
       console.log(`automation ${a.name}: updated (${status})`)
     } else {

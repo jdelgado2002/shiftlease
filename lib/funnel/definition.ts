@@ -221,6 +221,30 @@ function talkToUs(cfg: FunnelConfig, campaign: string, content: string): string 
 
 const POS_LIST = "Square, Toast, Clover, Shift4, Focus POS and Revel"
 
+// The "should I stop sending these?" email ends both the nurture and the
+// self-serve sequences. Each gets its own copy so its links credit its own
+// campaign and step.
+function lastNote(cfg: FunnelConfig, alias: string, name: string, campaign: string, step: string): TemplateDef {
+  return {
+    alias,
+    name,
+    subject: "Should I stop sending these?",
+    variables: [GREETING],
+    html: layout(
+      cfg,
+      `<p>Hi {{{GREETING_NAME}}},</p>
+<p>This is the last email in this series. If the timing is wrong, no problem — you'll only hear from us occasionally from here.</p>
+<p>Three ways I can help, if they're useful:</p>
+<ul>
+<li>Want to see it on your own numbers? <a href="${trialLink(campaign, `${step}-trial`)}">Start your free first month</a> — no card.</li>
+<li>Run more than one location? ${talkToUs(cfg, campaign, `${step}-call`)} — we'll walk through it together.</li>
+<li>Stuck on something specific — a food cost that won't come down, a schedule that won't balance? Hit reply. A person answers.</li>
+</ul>
+<p>— The EasyShiftHQ team</p>`,
+    ),
+  }
+}
+
 export function buildTemplates(cfg: FunnelConfig): TemplateDef[] {
   const n = "nurture"
   const s = "self-serve"
@@ -279,24 +303,7 @@ ${button(trialLink(n, "3-automatic"), "Start your free trial")}
 <p>— The EasyShiftHQ team</p>`,
       ),
     },
-    {
-      alias: "nurture-4-last-note",
-      name: "Nurture 4 / shared — Last note",
-      subject: "Should I stop sending these?",
-      variables: [GREETING],
-      html: layout(
-        cfg,
-        `<p>Hi {{{GREETING_NAME}}},</p>
-<p>This is the last email in this series. If the timing is wrong, no problem — you'll only hear from us occasionally from here.</p>
-<p>Three ways I can help, if they're useful:</p>
-<ul>
-<li>Want to see it on your own numbers? <a href="${trialLink(n, "4-trial")}">Start your free first month</a> — no card.</li>
-<li>Run more than one location? ${talkToUs(cfg, n, "4-call")} — we'll walk through it together.</li>
-<li>Stuck on something specific — a food cost that won't come down, a schedule that won't balance? Hit reply. A person answers.</li>
-</ul>
-<p>— The EasyShiftHQ team</p>`,
-      ),
-    },
+    lastNote(cfg, "nurture-4-last-note", "Nurture 4 — Last note", n, "4"),
 
     // --- Contact form, single location → self-serve trial ----------------
     {
@@ -327,6 +334,7 @@ ${button(trialLink(s, "2-trial"), "Start your free trial")}
 <p>— The EasyShiftHQ team</p>`,
       ),
     },
+    lastNote(cfg, "self-serve-3-last-note", "Self-serve 3 — Last note", s, "3"),
 
     // --- Contact form, multi-location → sales-assisted -------------------
     {
@@ -399,7 +407,7 @@ ${button(trialLink(t, "2-connect-pos"), "Connect your POS")}
       html: layout(
         cfg,
         `<p>Hi {{{GREETING_NAME}}},</p>
-<p>You're about a third of the way through your trial and your POS still isn't connected. Rather than another email, let's just do it together — ${talkToUs(cfg, t, "3-call")}. Bring your POS login.</p>
+<p>You're five days into your trial and your POS still isn't connected. Rather than another email, let's just do it together — ${talkToUs(cfg, t, "3-call")}. Bring your POS login.</p>
 <p>If EasyShiftHQ isn't a fit, reply and tell us why. It genuinely helps.</p>
 <p>— The EasyShiftHQ team</p>`,
       ),
@@ -553,7 +561,7 @@ export function buildAutomations(templateId: (alias: string) => string): Automat
     .waitFor("wait_d4", E.trialStarted, "3 days")
     .send("email_2", "self-serve-2-first-step", EVENT_VARS)
     .waitFor("wait_d10", E.trialStarted, "6 days")
-    .send("email_3", "nurture-4-last-note", EVENT_VARS)
+    .send("email_3", "self-serve-3-last-note", EVENT_VARS)
     .link("start", "wait_d1")
     .link("wait_d1", "email_1", "timeout")
     .link("email_1", "wait_d4")
@@ -580,7 +588,8 @@ export function buildAutomations(templateId: (alias: string) => string): Automat
   //   not activated → nudges and a setup-call offer (sales assist);
   //   activated     → a plan-choice email, then the ending reminder.
   // Branches are duplicated rather than merged so each one lands its
-  // "choose a plan" and "trial ending" emails near day 9 and day 13.
+  // "choose a plan" and "trial ending" emails near day 23 and day 27 of the
+  // 30-day (first month free) trial.
   const trial = new Graph(templateId)
     .trigger("start", E.trialStarted)
     .send("welcome", "trial-1-welcome", TRIAL_VARS)
@@ -589,8 +598,8 @@ export function buildAutomations(templateId: (alias: string) => string): Automat
     .waitFor("act_d5", E.trialActivated, "3 days")
     .send("setup_call", "trial-3-setup-call", TRIAL_VARS)
     .waitFor("act_d9", E.trialActivated, "4 days")
-    // Never activated by day 9: straight to the ending reminder on day 13.
-    .waitFor("never_sub_d13", E.subscriptionStarted, "4 days")
+    // Never activated by day 9: straight to the ending reminder on day 27.
+    .waitFor("never_sub_d27", E.subscriptionStarted, "18 days")
     .send("never_ending", "trial-5-ending", TRIAL_VARS)
     .link("start", "welcome")
     .link("welcome", "act_d2")
@@ -598,14 +607,15 @@ export function buildAutomations(templateId: (alias: string) => string): Automat
     .link("stuck", "act_d5")
     .link("act_d5", "setup_call", "timeout")
     .link("setup_call", "act_d9")
-    .link("act_d9", "never_sub_d13", "timeout")
-    .link("never_sub_d13", "never_ending", "timeout")
+    .link("act_d9", "never_sub_d27", "timeout")
+    .link("never_sub_d27", "never_ending", "timeout")
 
-  // Activated tracks, one per window, each timed to ~day 9 and ~day 13.
+  // Activated tracks, one per window, each timed to ~day 23 and ~day 27.
+  // A wait starts when the activation arrives, so later windows wait less.
   const activatedTracks: Array<[from: string, prefix: string, toPlan: string, toEnd: string]> = [
-    ["act_d2", "a", "7 days", "4 days"], // activated within 2 days
-    ["act_d5", "b", "4 days", "4 days"], // activated day 2–5
-    ["act_d9", "c", "1 day", "3 days"], // activated day 5–9
+    ["act_d2", "a", "21 days", "4 days"], // activated within 2 days
+    ["act_d5", "b", "18 days", "4 days"], // activated day 2–5
+    ["act_d9", "c", "14 days", "4 days"], // activated day 5–9
   ]
   for (const [from, p, toPlan, toEnd] of activatedTracks) {
     trial

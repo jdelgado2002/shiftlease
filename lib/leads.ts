@@ -24,12 +24,20 @@ import {
 
 export type CaptureResult = { record: LeadRecord }
 
+// The Resend SDK sets no request timeout. A stalled contact or event call
+// must not hold the visitor's response past the platform's function limit.
+const RESEND_STEP_TIMEOUT_MS = 5000
+
 export async function captureLead(resend: Resend, input: LeadInput): Promise<CaptureResult> {
   const record = buildLeadRecord(input)
 
   const [alert, ...bestEffort] = await Promise.allSettled([
     input.source === "contact_form" ? sendAdminAlert(resend, input, record) : Promise.resolve(),
-    upsertContact(resend, input, record).then(() => sendFunnelEvent(resend, input, record)),
+    withTimeout(
+      upsertContact(resend, input, record).then(() => sendFunnelEvent(resend, input, record)),
+      RESEND_STEP_TIMEOUT_MS,
+      "contact + funnel event",
+    ),
     postWebhook(input, record),
   ])
   for (const r of bestEffort) {
@@ -44,10 +52,10 @@ async function upsertContact(resend: Resend, input: LeadInput, record: LeadRecor
   const existing = await resend.contacts.get({ email: input.email })
 
   if (existing.data) {
-    // Keep first-touch history: only fill first_* fields the contact lacks.
-    const firstTouch = Object.fromEntries(
-      Object.entries(record.firstTouchProperties).filter(([key]) => !existing.data.properties?.[key]?.value),
-    )
+    // Keep first-touch history as one visit: if the contact has any first_*
+    // value, leave all of them alone rather than mixing in a later visit.
+    const hasFirstTouch = Object.keys(record.firstTouchProperties).some((key) => existing.data.properties?.[key]?.value)
+    const firstTouch = hasFirstTouch ? {} : record.firstTouchProperties
     // `unsubscribed` is deliberately not sent: a new download is not consent
     // to undo an earlier opt-out.
     const { error } = await resend.contacts.update({
@@ -110,6 +118,14 @@ async function postWebhook(input: LeadInput, record: LeadRecord) {
     signal: AbortSignal.timeout(3000),
   })
   if (!response.ok) throw new Error(`webhook: HTTP ${response.status}`)
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label}: timed out after ${ms}ms`)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
 function describe(reason: unknown): string {

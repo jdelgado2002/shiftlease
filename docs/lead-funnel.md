@@ -48,7 +48,7 @@ Each sequence waits on an event between emails and stops the moment that event a
 day 1 *Did last night's numbers make sense?* · day 4 *The number you can change before tonight* · day 8 *Your daily P&L, without the spreadsheet* · day 14 *Should I stop sending these?*
 
 **Contact (1 location) → self-serve trial** (`lead.contact_self_serve`, stops on `trial.started`)
-day 1 *The fastest way to see if EasyShiftHQ fits* · day 4 *Where to start in your first 10 minutes* · day 10 *Should I stop sending these?* (shared with nurture)
+day 1 *The fastest way to see if EasyShiftHQ fits* · day 4 *Where to start in your first 10 minutes* · day 10 *Should I stop sending these?* (same text as the last nurture email, with self-serve links)
 
 **Contact (multi-location) → sales follow-up** (`lead.contact_sales`, stops on `lead.sales_engaged`)
 day 2 *Running EasyShiftHQ across your locations* · day 7 *Closing the loop*. These are a backstop, not the reply. Once someone has actually talked to the lead, run:
@@ -58,8 +58,9 @@ pnpm funnel:event lead.sales_engaged owner@restaurant.com
 ```
 
 **Trial onboarding** (`trial.started`, stops on `subscription.started`)
-- Not activated: day 0 welcome (connect your POS) → day 2 *Want us to set it up with you?* → day 5 setup-call offer → day 13 *Your trial ends …*
-- Activated (`trial.activated`): no more setup nudges; *Keep your daily P&L running* (plans, annual −17%) around day 8–9, then the trial-ending reminder around day 12–13.
+The trial is 30 days (first month free).
+- Not activated: day 0 welcome (connect your POS) → day 2 *Want us to set it up with you?* → day 5 setup-call offer → day 27 *Your trial ends …*
+- Activated (`trial.activated`): no more setup nudges; *Keep your daily P&L running* (plans, annual −17%) around day 19–23, then the trial-ending reminder around day 23–27.
 
 `lib/funnel/funnel.test.mjs` simulates each path and pins these timings.
 
@@ -102,10 +103,19 @@ pnpm funnel:event trial.started you@easyshifthq.com greeting_name=Jose trial_end
 1. Fill in the funnel section of `.env.local` (see `.env.example`). `RESEND_API_KEY` must be a full-access key.
 2. `pnpm funnel:provision`: a dry run that validates every email and automation and prints the plan.
 3. `pnpm funnel:provision --apply`: creates or updates the events, contact properties and templates, and creates the automations **disabled**.
-4. Review the automations in the Resend dashboard and send yourself a test event.
+4. Review the automations in the Resend dashboard. They are disabled, so a test event sent now is only accepted; it does not run a sequence.
 5. `pnpm funnel:provision --apply --enable` switches them on.
+6. Send yourself a test event (see above) and check the first email arrives.
 
-Re-running after editing `lib/funnel/definition.ts` updates everything in place. Contact property types are never changed once created.
+Re-running after editing `lib/funnel/definition.ts` updates events, properties and templates in place, and the graph of any automation that is still disabled. Contact property types are never changed once created.
+
+### Changing a live sequence
+
+Resend does not accept graph changes (steps, waits, connections) on an enabled automation, so the script leaves live automations untouched and says so. Template text changes need none of this: they go out on the next `--apply`. To change a live graph:
+
+1. In the Resend dashboard, disable the automation. This cancels its runs in progress: people part-way through the sequence get no more emails from it.
+2. `pnpm funnel:provision --apply` pushes the new graph.
+3. `pnpm funnel:provision --apply --enable` switches it back on.
 
 ## Getting leads from outside the site
 

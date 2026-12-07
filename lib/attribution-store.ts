@@ -20,6 +20,9 @@ const SITE_HOSTS = ["easyshifthq.com", "app.easyshifthq.com"] as const
 let documentRecorded = false
 // Survives client-side navigation when localStorage is unavailable.
 let memory: Attribution | null = null
+// Set when the last write failed: storage then holds an older record than
+// `memory`, and reading it back would credit the wrong campaign.
+let storageBehind = false
 
 function currentTouch() {
   return parseTouch({
@@ -32,6 +35,7 @@ function currentTouch() {
 }
 
 function readStored(): Attribution | null {
+  if (storageBehind) return memory
   try {
     return decodeAttribution(globalThis.localStorage.getItem(STORAGE_KEY)) ?? memory
   } catch {
@@ -47,7 +51,9 @@ export function recordPageView(): Attribution | null {
   memory = merged
   try {
     globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
+    storageBehind = false
   } catch {
+    storageBehind = true
     // Storage blocked — `memory` carries it for the rest of this visit.
   }
   return merged

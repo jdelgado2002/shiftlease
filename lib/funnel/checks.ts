@@ -40,7 +40,8 @@ export function templateProblems(t: TemplateDef, cfg: FunnelConfig): string[] {
       problems.push(`link is not an absolute URL: ${href}`)
       continue
     }
-    if (url.hostname.endsWith("easyshifthq.com") && url.searchParams.get("utm_medium") !== "email") {
+    const ours = url.hostname === "easyshifthq.com" || url.hostname.endsWith(".easyshifthq.com")
+    if (ours && url.searchParams.get("utm_medium") !== "email") {
       problems.push(`untagged link ${url.origin}${url.pathname}`)
     }
   }

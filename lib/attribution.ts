@@ -174,8 +174,9 @@ export function channelOf(touch: Touch): string {
   if (touch.utm_source) return medium || "campaign"
   const host = touch.referrer_host ?? ""
   if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|brave)\./.test(host)) return "organic_search"
-  if (/(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/.test(host)) return "ai_assistant"
-  if (/(facebook|instagram|linkedin|reddit|youtube|tiktok|x\.com|twitter|t\.co)/.test(host)) return "social"
+  // Whole domain or a subdomain of it, so box.com is not x.com.
+  if (/(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/.test(host)) return "ai_assistant"
+  if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|linkedin\.com|lnkd\.in|reddit\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|t\.co)$/.test(host)) return "social"
   if (host) return "referral"
   return "direct"
 }

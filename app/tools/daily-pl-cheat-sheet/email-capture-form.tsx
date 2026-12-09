@@ -1,54 +1,36 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import posthog from "posthog-js"
-import { CheckCircle2, Download, Loader2 } from "lucide-react"
+import { ArrowRight, CheckCircle2, Download, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { TrialCTA } from "@/components/trial-cta"
+import { channelOf, creditedTouch } from "@/lib/attribution"
+import { getAttribution } from "@/lib/attribution-store"
 import { sendDailyPLCheatSheet } from "@/app/tools/daily-pl-cheat-sheet/actions"
-
-const TRACKED_PARAMS = [
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_term",
-  "utm_content",
-] as const
-
-type TrackedParam = (typeof TRACKED_PARAMS)[number]
-type Utms = Partial<Record<TrackedParam, string>> & { mkt_landing_page?: string }
 
 export function EmailCaptureForm() {
   const [email, setEmail] = useState("")
   const [firstName, setFirstName] = useState("")
   const [restaurantName, setRestaurantName] = useState("")
-  const [utms, setUtms] = useState<Utms>({})
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isPending, startTransition] = useTransition()
-
-  useEffect(() => {
-    if (globalThis.window === undefined) return
-    const params = new URLSearchParams(globalThis.location.search)
-    const next: Utms = {}
-    for (const key of TRACKED_PARAMS) {
-      const v = params.get(key)
-      if (v) next[key] = v
-    }
-    next.mkt_landing_page = globalThis.location.pathname
-    setUtms(next)
-  }, [])
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
 
     startTransition(async () => {
+      // Where this visitor came from — kept across pages by
+      // <AttributionTracker />, not just what's in today's URL.
+      const attribution = getAttribution()
       const payload = {
         email: email.trim(),
         firstName: firstName.trim(),
         restaurantName: restaurantName.trim(),
-        ...utms,
+        attribution,
       }
       const result = await sendDailyPLCheatSheet(payload)
 
@@ -59,11 +41,16 @@ export function EmailCaptureForm() {
 
       try {
         // Intentionally no PII (email/name/restaurant) — operational consent
-        // was for delivery, not for analytics tracking. UTMs + tool slug are
-        // sufficient for conversion attribution.
+        // was for delivery, not for analytics tracking. Channel + campaign +
+        // tool slug are sufficient for conversion attribution.
+        const touch = creditedTouch(attribution)
         posthog.capture("lead_magnet_downloaded", {
           tool: "daily-pl-cheat-sheet",
-          ...utms,
+          channel: channelOf(touch),
+          utm_source: touch.utm_source ?? null,
+          utm_medium: touch.utm_medium ?? null,
+          utm_campaign: touch.utm_campaign ?? null,
+          landing_page: attribution?.first.landing_page ?? null,
         })
       } catch {
         // PostHog not initialized — no-op so we never block the success state
@@ -105,6 +92,16 @@ export function EmailCaptureForm() {
               PDF guide
             </a>
           </Button>
+        </div>
+        <div className="mt-6 border-t border-border pt-6">
+          <p className="text-sm font-medium">Rather not fill it in by hand every night?</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            EasyShiftHQ builds this P&amp;L for you each morning from your POS and your team&apos;s clocked hours.
+          </p>
+          <TrialCTA className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:bg-foreground/90">
+            Try your first month free
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </TrialCTA>
         </div>
       </div>
     )

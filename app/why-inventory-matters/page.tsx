@@ -392,7 +392,7 @@ export default function WhyInventoryMattersPage() {
                 </Button>
               </div>
               <p className="text-sm text-background/50 mt-6">
-                14-day free trial &middot; No credit card required &middot; Cancel anytime
+                First month free &middot; No credit card required &middot; Cancel anytime
               </p>
             </div>
           </div>

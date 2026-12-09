@@ -58,7 +58,7 @@ export const ROUTES = {
     index: {
       section: "Start here",
       title: "Pricing",
-      note: "Three tiers priced per location per month: Starter $99, Growth $199, Pro $299. 14-day free trial, no credit card. Volume discounts from 3 locations.",
+      note: "Three tiers priced per location per month: Starter $99, Growth $199, Pro $299. First month free (30 days), no credit card. Volume discounts from 3 locations.",
     },
     card: {
       eyebrow: "Pricing",

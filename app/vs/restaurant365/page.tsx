@@ -55,7 +55,7 @@ const comparisonRows = [
   },
   {
     dimension: "Free trial",
-    us: "14 days, no credit card",
+    us: "First month (30 days), no credit card",
     them: "Demo-led sales process",
   },
   {
@@ -355,7 +355,7 @@ export default function VsRestaurant365Page() {
           <div className="container">
             <div className="max-w-3xl mx-auto text-center space-y-8">
               <h2 className="text-4xl md:text-5xl font-bold tracking-tight">
-                Try EasyShiftHQ free for 14 days.
+                Try your first month of EasyShiftHQ free.
               </h2>
               <p className="text-xl text-background/70 leading-relaxed">
                 No credit card. No demo required. No quote.{" "}

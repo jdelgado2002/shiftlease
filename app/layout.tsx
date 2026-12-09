@@ -9,6 +9,7 @@ import {
 import Script from "next/script"
 import { WebsiteSchema } from "@/components/structured-data"
 import { PostHogProvider } from "@/components/posthog-provider"
+import { AttributionTracker } from "@/components/attribution-tracker"
 
 // Type system — "The Operator's Ledger":
 // Instrument Serif sets the editorial voice, Instrument Sans carries the UI,
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
     template: "%s | EasyShiftHQ",
   },
   description:
-    "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+    "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   keywords: [
     "restaurant scheduling software",
     "labor cost management",
@@ -73,13 +74,13 @@ export const metadata: Metadata = {
     siteName: "EasyShiftHQ",
     title: "EasyShiftHQ: Restaurant Scheduling Tied to Your P&L",
     description:
-      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   },
   twitter: {
     card: "summary_large_image",
     title: "EasyShiftHQ: Restaurant Scheduling Tied to Your P&L",
     description:
-      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. 14-day free trial, no credit card.",
+      "Schedule against a live labor budget, see what those hours earned, and keep every dollar categorized on the way out. First month free, no credit card.",
   },
   robots: {
     index: true,
@@ -121,6 +122,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans">
         <PostHogProvider>
+          <AttributionTracker />
           <WebsiteSchema />
           {children}
         </PostHogProvider>
